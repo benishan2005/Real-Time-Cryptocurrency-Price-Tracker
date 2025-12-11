@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Crypto Price Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+    }
+    header {
+      background: #020617;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+    header p {
+      margin: 4px 0 0;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+    main {
+      max-width: 1000px;
+      margin: 20px auto;
+      padding: 0 10px;
+    }
+    .card {
+      background: #020617;
+      padding: 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border-bottom: 1px solid #1e293b;
+      padding: 8px;
+      text-align: center;
+      font-size: 14px;
+    }
+    th {
+      text-transform: uppercase;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .positive {
+      color: #22c55e;
+    }
+    .negative {
+      color: #ef4444;
+    }
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .btn-download {
+      padding: 6px 12px;
+      background: #2563eb;
+      border-radius: 6px;
+      text-decoration: none;
+      color: white;
+      font-size: 13px;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-download:hover {
+      background: #1d4ed8;
+    }
+  </style>
+
+  <!-- Auto-refresh every 60 seconds -->
+  <meta http-equiv="refresh" content="60">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header>
+  <h1>Crypto Price Tracker Dashboard</h1>
+  <p>Live Prices using Flask + Python (requests)</p>
+</header>
+
+<main>
+
+  <!-- Table card -->
+  <div class="card">
+    <h3>Current Prices & 24h Change</h3>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Coin</th>
+          {% for cur in vs_currencies %}
+          <th>Price ({{ cur }})</th>
+          <th>24h Change ({{ cur }})</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for coin in cryptos %}
+        <tr>
+          <td>{{ coin.name }}</td>
+
+          {% for cur in vs_currencies %}
+          <td>
+            {% if coin.prices[cur] is not none %}
+              {{ coin.prices[cur] }}
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td>
+            {% set c = coin.changes[cur] %}
+            {% if c is not none %}
+              <span class="{{ 'positive' if c >= 0 else 'negative' }}">
+                {{ "%.2f"|format(c) }}%
+              </span>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="footer-row">
+      <span>Last updated: {{ last_updated }}</span>
+
+      <!-- Download CSV button -->
+      <a href="{{ url_for('download_csv') }}" class="btn-download">
+        ⬇ Download CSV
+      </a>
+
+      <span>Page auto-refreshes every 60 seconds</span>
+    </div>
+  </div>
+
+  <!-- Graph card -->
+  <div class="card">
+    <h3>Price Chart (USD)</h3>
+    <canvas id="priceChart"></canvas>
+  </div>
+
+</main>
+
+<script>
+  const labels = {{ graph_labels|tojson }};
+  const data_values = {{ graph_data|tojson }};
+
+  const ctx = document.getElementById("priceChart").getContext("2d");
+
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: labels,
+      datasets: [{
+        label: "Price (USD)",
+        data: data_values,
+        borderWidth: 1
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          beginAtZero: false
+        }
+      }
+    }
+  });
+</script>
+
+</body>
+</html>
